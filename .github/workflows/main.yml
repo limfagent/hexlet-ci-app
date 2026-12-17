@@ -47,3 +47,49 @@ jobs:
     steps:
       - name: Print result
         run: echo "All checks passed"
+
+  parallel-demo:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4.4.0
+
+      - name: Install mise and tools
+        uses: jdx/mise-action@v2.4.4
+
+      - name: Install application dependencies
+        run: mise run setup
+
+      - name: Run tests in background
+        id: tests
+        background: true
+        run: mise run test
+
+      - name: Run linter
+        run: mise run lint
+
+      - name: Wait for tests
+        wait: tests
+
+  server-demo:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4.4.0
+
+      - name: Install mise and tools
+        uses: jdx/mise-action@v2.4.4
+
+      - name: Start server
+        id: server
+        background: true
+        run: mise run serve-demo
+
+      - name: Wait for server
+        run: curl --retry 10 --retry-delay 1 --retry-all-errors -fsS http://localhost:3000 > /dev/null
+
+      - name: Check response
+        run: test "$(curl -fsS http://localhost:3000)" = "ready"
+
+      - name: Stop server
+        cancel: server
