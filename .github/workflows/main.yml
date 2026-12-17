@@ -2,48 +2,61 @@ name: CI
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
   pull_request:
-    branches:
-      - main
   workflow_dispatch:
+
+env:
+  CHECK_LABEL: workflow-level
 
 jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4.4.0
-
-      - name: Install mise and tools
-        uses: jdx/mise-action@v2.4.4
-
-      - name: Install application dependencies
-        run: mise run setup
-
-      - name: Run linter
-        run: mise run lint
+      - uses: actions/checkout@v4
+      - uses: jdx/mise-action@v2
+      - run: mise run setup
+      - run: mise run lint
 
   test:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4.4.0
+      - uses: actions/checkout@v4
+      - uses: jdx/mise-action@v2
 
-      - name: Install mise and tools
-        uses: jdx/mise-action@v2.4.4
+      - name: Print workflow env
+        run: |
+          echo "CHECK_LABEL=$CHECK_LABEL"
+          echo "GITHUB_WORKFLOW=$GITHUB_WORKFLOW"
 
-      - name: Install application dependencies
-        run: mise run setup
+      - name: Override CHECK_LABEL in step
+        env:
+          CHECK_LABEL: step-level
+        run: echo "Inside step override: CHECK_LABEL=$CHECK_LABEL"
 
-      - name: Run tests
-        run: mise run test
+      - name: Check CHECK_LABEL outside override
+        run: echo "Outside step override: CHECK_LABEL=$CHECK_LABEL"
+
+      - name: Run only on workflow_dispatch
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        run: echo "Triggered manually via workflow_dispatch"
+
+      - name: Print repository variable with fallback
+        env:
+          CI_LABEL: ${{ vars.CI_LABEL || 'training' }}
+        run: echo "CI_LABEL=$CI_LABEL"
+
+      - run: mise run setup
+      - run: mise run test
+
+      - name: Diagnostics on test failure
+        if: ${{ failure() }}
+        run: echo "Tests failed on event ${{ github.event_name }} (commit ${{ github.sha }})"
 
   verify:
     name: CI result
     needs: [lint, test]
     runs-on: ubuntu-latest
     steps:
-      - name: Print result
-        run: echo "All checks passed"
+      - run: echo "All checks passed"
+
