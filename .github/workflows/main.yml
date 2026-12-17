@@ -9,6 +9,9 @@ on:
       - main
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 env:
   CHECK_LABEL: default-check
 
@@ -25,27 +28,22 @@ jobs:
       - name: Install application dependencies
         run: mise run setup
 
-      - name: Print workflow env
-        run: |
-          echo "CHECK_LABEL=$CHECK_LABEL"
-          echo "GITHUB_WORKFLOW=$GITHUB_WORKFLOW"
-
-      - name: Override CHECK_LABEL in step
-        env:
-          CHECK_LABEL: step-override
-        run: echo "Overridden CHECK_LABEL=$CHECK_LABEL"
-
-      - name: Check CHECK_LABEL outside override
-        run: echo "Outside override CHECK_LABEL=$CHECK_LABEL"
-
-      - name: Manual dispatch only step
+      - name: Check TRAINING_SECRET on manual dispatch
         if: github.event_name == 'workflow_dispatch'
-        run: echo "Triggered manually via workflow_dispatch"
-
-      - name: Print CI_LABEL variable
         env:
-          LABEL: ${{ vars.CI_LABEL || 'training' }}
-        run: echo "CI_LABEL=$LABEL"
+          TRAINING_SECRET: ${{ secrets.TRAINING_SECRET }}
+        run: test -n "$TRAINING_SECRET"
+
+      - name: Read repository name via gh api
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh api repos/${{ github.repository }} --jq .full_name
+
+      - name: Print PR title safely
+        if: github.event_name == 'pull_request'
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: printf '%s\n' "$PR_TITLE"
 
       - name: Run linter
         run: mise run lint
