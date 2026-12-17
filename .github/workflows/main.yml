@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
 
 jobs:
-  build:
+  lint:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -25,5 +25,28 @@ jobs:
       - name: Run linter
         run: mise run lint
 
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4.4.0
+
+      - name: Install mise and tools
+        uses: jdx/mise-action@v2.4.4
+
+      - name: Install application dependencies
+        run: mise run setup
+
+      - name: Fail intentionally
+        run: exit 1
+
       - name: Run tests
         run: mise run test
+
+  verify:
+    name: CI result
+    needs: [lint, test]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Print result
+        run: echo "All checks passed"
