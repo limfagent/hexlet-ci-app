@@ -37,9 +37,6 @@ jobs:
       - name: Install application dependencies
         run: mise run setup
 
-      - name: Fail intentionally
-        run: exit 1
-
       - name: Run tests
         run: mise run test
 
