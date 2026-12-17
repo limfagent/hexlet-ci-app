@@ -2,27 +2,28 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
   pull_request:
+    branches:
+      - main
   workflow_dispatch:
 
 env:
-  CHECK_LABEL: workflow-level
+  CHECK_LABEL: default-check
 
 jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: jdx/mise-action@v2
-      - run: mise run setup
-      - run: mise run lint
+      - name: Checkout code
+        uses: actions/checkout@v4.4.0
 
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: jdx/mise-action@v2
+      - name: Install mise and tools
+        uses: jdx/mise-action@v2.4.4
+
+      - name: Install application dependencies
+        run: mise run setup
 
       - name: Print workflow env
         run: |
@@ -31,32 +32,47 @@ jobs:
 
       - name: Override CHECK_LABEL in step
         env:
-          CHECK_LABEL: step-level
-        run: echo "Inside step override: CHECK_LABEL=$CHECK_LABEL"
+          CHECK_LABEL: step-override
+        run: echo "Overridden CHECK_LABEL=$CHECK_LABEL"
 
       - name: Check CHECK_LABEL outside override
-        run: echo "Outside step override: CHECK_LABEL=$CHECK_LABEL"
+        run: echo "Outside override CHECK_LABEL=$CHECK_LABEL"
 
-      - name: Run only on workflow_dispatch
-        if: ${{ github.event_name == 'workflow_dispatch' }}
+      - name: Manual dispatch only step
+        if: github.event_name == 'workflow_dispatch'
         run: echo "Triggered manually via workflow_dispatch"
 
-      - name: Print repository variable with fallback
+      - name: Print CI_LABEL variable
         env:
-          CI_LABEL: ${{ vars.CI_LABEL || 'training' }}
-        run: echo "CI_LABEL=$CI_LABEL"
+          LABEL: ${{ vars.CI_LABEL || 'training' }}
+        run: echo "CI_LABEL=$LABEL"
 
-      - run: mise run setup
-      - run: mise run test
+      - name: Run linter
+        run: mise run lint
 
-      - name: Diagnostics on test failure
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4.4.0
+
+      - name: Install mise and tools
+        uses: jdx/mise-action@v2.4.4
+
+      - name: Install application dependencies
+        run: mise run setup
+
+      - name: Run tests
+        run: mise run test
+
+      - name: Diagnostics on failure
         if: ${{ failure() }}
-        run: echo "Tests failed on event ${{ github.event_name }} (commit ${{ github.sha }})"
+        run: echo "Tests failed! Check logs above for details."
 
   verify:
     name: CI result
     needs: [lint, test]
     runs-on: ubuntu-latest
     steps:
-      - run: echo "All checks passed"
-
+      - name: Print result
+        run: echo "All checks passed"
