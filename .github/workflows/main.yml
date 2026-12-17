@@ -43,7 +43,12 @@ jobs:
         run: mise run lint
 
   test:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        os: [ubuntu-24.04, ubuntu-26.04]
     steps:
       - name: Checkout code
         uses: actions/checkout@v4.4.0
@@ -61,9 +66,35 @@ jobs:
         if: ${{ failure() }}
         run: echo "Tests failed! Check logs above for details."
 
+      - name: Upload test report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: test-report-${{ matrix.os }}
+          path: reports/test-results.xml
+          retention-days: 7
+          if-no-files-found: error
+
+  inspect-report:
+    needs: [test]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download test reports
+        uses: actions/download-artifact@v4.3.0
+        with:
+          pattern: test-report-*
+          path: received-report
+
+      - name: Verify non-empty XML reports
+        run: |
+          ls -la received-report
+          test -s received-report/test-report-ubuntu-24.04/test-results.xml
+          test -s received-report/test-report-ubuntu-26.04/test-results.xml
+
   verify:
     name: CI result
-    needs: [lint, test]
+    needs: [lint, test, inspect-report]
     runs-on: ubuntu-latest
     steps:
       - name: Print result
