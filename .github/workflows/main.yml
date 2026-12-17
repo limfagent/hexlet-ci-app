@@ -47,3 +47,22 @@ jobs:
     steps:
       - name: Print result
         run: echo "All checks passed"
+
+  parallel-demo:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4.4.0
+
+      - name: Install mise and tools
+        uses: jdx/mise-action@v2.4.4
+
+      - name: Install application dependencies
+        run: mise run setup
+
+      - name: Run lint and test in parallel
+        parallel:
+          - name: Run linter
+            run: mise run lint
+          - name: Run tests
+            run: mise run test
