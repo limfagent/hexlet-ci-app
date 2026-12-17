@@ -60,8 +60,13 @@ jobs:
       - name: Install application dependencies
         run: mise run setup
 
-      - parallel:
-          - name: Run linter
-            run: mise run lint
-          - name: Run tests
-            run: mise run test
+      - name: Run tests in background
+        id: tests
+        background: true
+        run: mise run test
+
+      - name: Run linter
+        run: mise run lint
+
+      - name: Wait for tests
+        wait: tests
