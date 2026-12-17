@@ -1,7 +1,7 @@
 const { setupStrapi, cleanupStrapi } = require("./helpers/strapi.js");
 
 beforeAll(async () => {
-  await setupStrapi();
+  await setupStrap();
 });
 
 afterAll(async () => {
