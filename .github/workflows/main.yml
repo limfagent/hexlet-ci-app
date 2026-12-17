@@ -89,7 +89,7 @@ jobs:
         run: curl --retry 10 --retry-delay 1 --retry-all-errors -fsS http://localhost:3000 > /dev/null
 
       - name: Check response
-        run: test "$(curl -fsS http://localhost:3000)" = "ready"
+        run: test "$(curl -fsS http://localhost:3000)" = "wrong"
 
       - name: Stop server
         cancel: server
